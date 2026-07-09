@@ -1,6 +1,8 @@
 # Backend (Maven)
 backend/target/
 backend/src/main/resources/application-secret.properties
+# Built frontend is embedded here at Docker build time - never commit the build output
+backend/src/main/resources/static/
 
 # Frontend (Vite/Node)
 frontend/node_modules/
