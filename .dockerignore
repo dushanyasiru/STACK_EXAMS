@@ -1,0 +1,11 @@
+# Keep the build context small and never ship secrets/build output
+backend/target/
+frontend/node_modules/
+frontend/dist/
+.tools/
+.git/
+.idea/
+*.iml
+.vscode/
+# Secrets are provided as environment variables on the host, not baked in:
+backend/src/main/resources/application-secret.properties

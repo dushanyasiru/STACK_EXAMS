@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../../api/client';
+
+const STATUS_LABEL = {
+  IN_PROGRESS: 'Resume Exam',
+  SUBMITTED: 'View Result',
+  AUTO_SUBMITTED: 'View Result',
+};
+
+export default function PapersList() {
+  const [papers, setPapers] = useState(null);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    api.get('/student/papers').then(setPapers).catch((e) => setError(e.message));
+  }, []);
+
+  function act(p) {
+    if (!p.myAttemptStatus) {
+      navigate(`/student/papers/${p.id}/instructions`);
+    } else if (p.myAttemptStatus === 'IN_PROGRESS') {
+      navigate(`/student/attempts/${p.myAttemptId}`);
+    } else {
+      navigate(`/student/attempts/${p.myAttemptId}/result`);
+    }
+  }
+
+  return (
+    <div>
+      <h2>Available Papers</h2>
+      {error && <div className="auth-error">{error}</div>}
+      {!papers ? (
+        <p>Loading…</p>
+      ) : papers.length === 0 ? (
+        <p className="text-muted">No papers published for your grade yet.</p>
+      ) : (
+        <div className="paper-grid">
+          {papers.map((p) => (
+            <div className="paper-card" key={p.id}>
+              <h3>{p.title}</h3>
+              <p className="text-muted">{p.subject}{p.unit ? ` — ${p.unit}` : ''}</p>
+              <div className="paper-meta">
+                <span>{p.numQuestions} Questions</span>
+                <span>{p.durationMinutes} Minutes</span>
+              </div>
+              <button onClick={() => act(p)}>
+                {p.myAttemptStatus ? STATUS_LABEL[p.myAttemptStatus] : 'Start Exam'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

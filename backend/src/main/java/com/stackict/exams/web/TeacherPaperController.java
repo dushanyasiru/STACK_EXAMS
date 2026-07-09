@@ -1,0 +1,149 @@
+package com.stackict.exams.web;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.stackict.exams.model.ExamPaper;
+import com.stackict.exams.model.PaperStatus;
+import com.stackict.exams.model.User;
+import com.stackict.exams.repo.AttemptRepository;
+import com.stackict.exams.repo.ExamPaperRepository;
+import com.stackict.exams.repo.QuestionRepository;
+import com.stackict.exams.repo.UserRepository;
+import com.stackict.exams.security.AuthUser;
+import com.stackict.exams.web.dto.PaperDto;
+import com.stackict.exams.web.dto.SavePaperRequest;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/teacher/papers")
+@PreAuthorize("hasRole('TEACHER')")
+public class TeacherPaperController {
+
+    private static final int MAX_QUESTIONS = 40;
+
+    private final ExamPaperRepository papers;
+    private final QuestionRepository questions;
+    private final UserRepository users;
+    private final AttemptRepository attempts;
+
+    public TeacherPaperController(ExamPaperRepository papers, QuestionRepository questions, UserRepository users,
+                                   AttemptRepository attempts) {
+        this.papers = papers;
+        this.questions = questions;
+        this.users = users;
+        this.attempts = attempts;
+    }
+
+    @GetMapping
+    public List<PaperDto> list(@AuthenticationPrincipal AuthUser me) {
+        User teacher = requireUser(me);
+        return papers.findByCreatedBy(teacher).stream().map(this::toDto).toList();
+    }
+
+    @GetMapping("/{id}")
+    public PaperDto get(@PathVariable Long id, @AuthenticationPrincipal AuthUser me) {
+        return toDto(loadOwned(id, me));
+    }
+
+    @PostMapping
+    public PaperDto create(@Valid @RequestBody SavePaperRequest req, @AuthenticationPrincipal AuthUser me) {
+        User teacher = requireUser(me);
+        ExamPaper paper = new ExamPaper();
+        applyFields(paper, req);
+        paper.setCreatedBy(teacher);
+        paper.setStatus(PaperStatus.DRAFT);
+        papers.save(paper);
+        return toDto(paper);
+    }
+
+    @PutMapping("/{id}")
+    public PaperDto update(@PathVariable Long id, @Valid @RequestBody SavePaperRequest req,
+                            @AuthenticationPrincipal AuthUser me) {
+        ExamPaper paper = loadOwned(id, me);
+        applyFields(paper, req);
+        papers.save(paper);
+        return toDto(paper);
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal AuthUser me) {
+        ExamPaper paper = loadOwned(id, me);
+        if (attempts.existsByPaper(paper)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Students have already attempted this paper, so it can't be deleted (their results would be lost). Unpublish it instead to stop new attempts.");
+        }
+        questions.deleteByPaper(paper);
+        papers.delete(paper);
+    }
+
+    @PostMapping("/{id}/publish")
+    public PaperDto publish(@PathVariable Long id, @AuthenticationPrincipal AuthUser me) {
+        ExamPaper paper = loadOwned(id, me);
+        long count = questions.countByPaper(paper);
+        if (count == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least one question before publishing");
+        }
+        if (count > MAX_QUESTIONS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A paper can have at most " + MAX_QUESTIONS + " questions");
+        }
+        paper.setStatus(PaperStatus.PUBLISHED);
+        papers.save(paper);
+        return toDto(paper);
+    }
+
+    @PostMapping("/{id}/unpublish")
+    public PaperDto unpublish(@PathVariable Long id, @AuthenticationPrincipal AuthUser me) {
+        ExamPaper paper = loadOwned(id, me);
+        paper.setStatus(PaperStatus.DRAFT);
+        papers.save(paper);
+        return toDto(paper);
+    }
+
+    private static void applyFields(ExamPaper paper, SavePaperRequest req) {
+        paper.setTitle(req.title().trim());
+        paper.setDescription(req.description());
+        paper.setGrade(req.grade());
+        paper.setSubject(req.subject().trim());
+        paper.setUnit(req.unit());
+        paper.setDurationMinutes(req.durationMinutes());
+        paper.setPassingMarkPercent(req.passingMarkPercent());
+        paper.setShowExplanations(req.showExplanations());
+    }
+
+    private ExamPaper loadOwned(Long id, AuthUser me) {
+        ExamPaper paper = papers.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paper not found"));
+        if (!paper.getCreatedBy().getId().equals(me.id())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not your paper");
+        }
+        return paper;
+    }
+
+    private User requireUser(AuthUser me) {
+        return users.findById(me.id())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+    }
+
+    private PaperDto toDto(ExamPaper p) {
+        long actualCount = questions.countByPaper(p);
+        return new PaperDto(p.getId(), p.getTitle(), p.getDescription(), p.getGrade(), p.getSubject(), p.getUnit(),
+                p.getDurationMinutes(), (int) actualCount, p.getPassingMarkPercent(), p.isShowExplanations(),
+                p.getStatus().name(), p.getCreatedAt());
+    }
+}
