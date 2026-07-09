@@ -2,4 +2,5 @@
 # Windows CRLF checkout can't break the container entrypoint (`sh: bad interpreter`).
 *.sh text eol=lf
 Dockerfile text eol=lf
+Dockerfile.vercel text eol=lf
 docker-entrypoint.sh text eol=lf

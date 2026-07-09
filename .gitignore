@@ -16,6 +16,9 @@ frontend/dist/
 *.iml
 .vscode/
 
+# Vercel CLI project link
+.vercel/
+
 # OS
 .DS_Store
 Thumbs.db
