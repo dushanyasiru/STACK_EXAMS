@@ -1,6 +1,8 @@
 package com.stackict.exams.web;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -56,7 +58,13 @@ public class TeacherPaperController {
     @GetMapping
     public List<PaperDto> list(@AuthenticationPrincipal AuthUser me) {
         User teacher = requireUser(me);
-        return papers.findByCreatedBy(teacher).stream().map(this::toDto).toList();
+        List<ExamPaper> mine = papers.findByCreatedBy(teacher);
+        if (mine.isEmpty()) return List.of();
+
+        // One batched query for all question counts instead of one query per paper.
+        Map<Long, Long> counts = questions.countGroupedByPaper(mine).stream()
+                .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+        return mine.stream().map(p -> toDto(p, counts.getOrDefault(p.getId(), 0L))).toList();
     }
 
     @GetMapping("/{id}")
@@ -147,7 +155,10 @@ public class TeacherPaperController {
     }
 
     private PaperDto toDto(ExamPaper p) {
-        long actualCount = questions.countByPaper(p);
+        return toDto(p, questions.countByPaper(p));
+    }
+
+    private PaperDto toDto(ExamPaper p, long actualCount) {
         return new PaperDto(p.getId(), p.getTitle(), p.getDescription(), p.getGrade(), p.getSubject(), p.getUnit(),
                 p.getDurationMinutes(), (int) actualCount, p.getPassingMarkPercent(), p.isShowExplanations(),
                 p.getStatus().name(), p.getCreatedAt());

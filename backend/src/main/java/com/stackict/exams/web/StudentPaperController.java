@@ -1,6 +1,8 @@
 package com.stackict.exams.web;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -44,10 +46,18 @@ public class StudentPaperController {
         User student = users.findById(me.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
         List<ExamPaper> published = papers.findByStatusAndGrade(PaperStatus.PUBLISHED, student.getGrade());
+        if (published.isEmpty()) return List.of();
+
+        // Two queries total instead of one query per paper - question counts and the student's
+        // existing attempts are each fetched in a single batch and joined in memory below.
+        Map<Long, Long> questionCounts = questions.countGroupedByPaper(published).stream()
+                .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+        Map<Long, Attempt> attemptByPaperId = attempts.findByStudentAndPaperIn(student, published).stream()
+                .collect(Collectors.toMap(a -> a.getPaper().getId(), a -> a));
 
         return published.stream().map(p -> {
-            Attempt existing = attempts.findByPaperAndStudent(p, student).orElse(null);
-            int questionCount = (int) questions.countByPaper(p);
+            Attempt existing = attemptByPaperId.get(p.getId());
+            int questionCount = questionCounts.getOrDefault(p.getId(), 0L).intValue();
             return new StudentPaperDto(p.getId(), p.getTitle(), p.getDescription(), p.getGrade(), p.getSubject(),
                     p.getUnit(), p.getDurationMinutes(), questionCount, p.getPassingMarkPercent(),
                     existing != null ? existing.getStatus().name() : null,
