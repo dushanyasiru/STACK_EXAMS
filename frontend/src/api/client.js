@@ -1,12 +1,15 @@
 const TOKEN_KEY = 'exams_token';
 
+/** sessionStorage, not localStorage: each new tab/window gets a blank session, so
+ *  opening a shared link never inherits someone else's login - it always starts
+ *  at /login. A page refresh in the same tab still keeps the session. */
 export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
+  return sessionStorage.getItem(TOKEN_KEY);
 }
 
 export function setToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
 }
 
 async function request(path, { method = 'GET', body, headers, isForm = false } = {}) {
