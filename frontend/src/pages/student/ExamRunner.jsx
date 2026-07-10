@@ -143,6 +143,14 @@ export default function ExamRunner() {
   const total = attempt.questions.length;
   const low = remainingMs !== null && remainingMs < 5 * 60 * 1000;
 
+  // Must answer to advance: the furthest a student may navigate is the first
+  // unanswered question - everything before it is already answered (radios can't
+  // be un-selected, so this frontier only ever moves forward). Going back to review
+  // or change an earlier answer is always allowed.
+  const firstUnansweredIndex = attempt.questions.findIndex((qq) => !answers[qq.questionId]?.selectedOption);
+  const maxUnlockedIndex = firstUnansweredIndex === -1 ? total - 1 : firstUnansweredIndex;
+  const canAdvance = !!current.selectedOption;
+
   return (
     <div className="exam-runner">
       <div className="exam-topbar">
@@ -160,7 +168,14 @@ export default function ExamRunner() {
           if (a.flagged) cls += ' q-dot-flagged';
           else if (a.selectedOption) cls += ' q-dot-answered';
           if (i === index) cls += ' q-dot-current';
-          return <button key={qq.questionId} className={cls} onClick={() => setIndex(i)}>{i + 1}</button>;
+          const locked = i > maxUnlockedIndex;
+          if (locked) cls += ' q-dot-locked';
+          return (
+            <button key={qq.questionId} className={cls} onClick={() => setIndex(i)} disabled={locked}
+                    title={locked ? 'Answer the current question first' : undefined}>
+              {i + 1}
+            </button>
+          );
         })}
       </div>
 
@@ -185,11 +200,14 @@ export default function ExamRunner() {
 
       <div className="exam-nav-actions">
         <button className="secondary" disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>Previous</button>
-        <span className="text-muted">{answeredCount} of {total} answered</span>
+        <span className="text-muted">
+          {answeredCount} of {total} answered
+          {!canAdvance && <span className="advance-hint"> — select an answer to continue</span>}
+        </span>
         {index < total - 1 ? (
-          <button onClick={() => setIndex((i) => i + 1)}>Next</button>
+          <button onClick={() => setIndex((i) => i + 1)} disabled={!canAdvance}>Next</button>
         ) : (
-          <button onClick={() => setShowConfirm(true)}>Review & Submit</button>
+          <button onClick={() => setShowConfirm(true)} disabled={!canAdvance}>Review & Submit</button>
         )}
       </div>
 

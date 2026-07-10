@@ -430,6 +430,8 @@ button.secondary:hover:not(:disabled) { background: var(--bg); }
 .option-letter { font-weight: 700; color: var(--text-muted); }
 
 .exam-nav-actions { display: flex; align-items: center; justify-content: space-between; }
+.advance-hint { color: var(--warning-text); }
+.q-dot-locked { opacity: 0.45; }
 
 .modal-backdrop {
   position: fixed; inset: 0;
