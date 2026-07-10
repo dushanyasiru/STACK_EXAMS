@@ -2,6 +2,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { BackgroundDecor } from './BackgroundDecor';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import stackIcon from '../assets/stack-icon.png';
 
 export function AppShell({ children }) {
   const { user, logout } = useAuth();
@@ -16,7 +17,10 @@ export function AppShell({ children }) {
     <div className="app-shell">
       <BackgroundDecor role={user?.role} />
       <header className="app-header">
-        <div className="app-header-title">Stack Exams</div>
+        <div className="app-header-title">
+          <img src={stackIcon} alt="" className="app-header-logo" />
+          Stack Exams
+        </div>
         <div className="app-header-user">
           <span>{user?.fullName} <span className="role-badge">{user?.role}</span></span>
           <ThemeToggle />

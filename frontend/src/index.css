@@ -273,7 +273,8 @@ label {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
-.app-header-title { font-weight: 700; color: var(--text-h); }
+.app-header-title { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text-h); }
+.app-header-logo { width: 26px; height: 26px; object-fit: contain; }
 .app-header-user { display: flex; align-items: center; gap: 14px; font-size: 14px; }
 .role-badge {
   font-size: 11px;
