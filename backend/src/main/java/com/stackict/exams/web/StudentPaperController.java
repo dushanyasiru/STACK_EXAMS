@@ -45,7 +45,7 @@ public class StudentPaperController {
     public List<StudentPaperDto> list(@AuthenticationPrincipal AuthUser me) {
         User student = users.findById(me.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
-        List<ExamPaper> published = papers.findByStatusAndGrade(PaperStatus.PUBLISHED, student.getGrade());
+        List<ExamPaper> published = papers.findByStatus(PaperStatus.PUBLISHED);
         if (published.isEmpty()) return List.of();
 
         // Two queries total instead of one query per paper - question counts and the student's

@@ -66,7 +66,7 @@ public class AttemptController {
         User student = requireUser(me);
         ExamPaper paper = papers.findById(paperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paper not found"));
-        if (paper.getStatus() != PaperStatus.PUBLISHED || !paper.getGrade().equals(student.getGrade())) {
+        if (paper.getStatus() != PaperStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This paper is not available to you");
         }
         if (attempts.findByPaperAndStudent(paper, student).isPresent()) {

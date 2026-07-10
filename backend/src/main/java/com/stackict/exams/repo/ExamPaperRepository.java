@@ -9,6 +9,6 @@ import com.stackict.exams.model.User;
 
 public interface ExamPaperRepository extends JpaRepository<com.stackict.exams.model.ExamPaper, Long> {
     List<com.stackict.exams.model.ExamPaper> findByCreatedBy(User teacher);
-    List<com.stackict.exams.model.ExamPaper> findByStatusAndGrade(PaperStatus status, Integer grade);
+    List<com.stackict.exams.model.ExamPaper> findByStatus(PaperStatus status);
     boolean existsByCreatedBy(User teacher);
 }
