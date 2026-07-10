@@ -15,9 +15,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.stackict.exams.model.Attempt;
 import com.stackict.exams.model.Role;
 import com.stackict.exams.model.User;
+import com.stackict.exams.repo.AnswerRepository;
 import com.stackict.exams.repo.AttemptRepository;
 import com.stackict.exams.repo.ExamPaperRepository;
 import com.stackict.exams.repo.UserRepository;
@@ -42,14 +45,16 @@ public class AuthController {
     private final JwtService jwt;
     private final ExamPaperRepository papers;
     private final AttemptRepository attempts;
+    private final AnswerRepository answers;
 
     public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt,
-                           ExamPaperRepository papers, AttemptRepository attempts) {
+                           ExamPaperRepository papers, AttemptRepository attempts, AnswerRepository answers) {
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
         this.papers = papers;
         this.attempts = attempts;
+        this.answers = answers;
     }
 
     /** Exchange email + password for a token. Fully separate login from the LMS. */
@@ -153,20 +158,23 @@ public class AuthController {
         return toDto(teacher);
     }
 
-    /** Teacher removes a student or teacher account. Blocked when the account has records that
-     *  deleting it would orphan (a student's exam attempts, or a teacher's exam papers), so results
-     *  and papers are never silently lost. */
+    /** Teacher removes a student or teacher account. Deleting a student also deletes their exam
+     *  attempts/answers (their results go with them). Deleting a teacher who has authored exam
+     *  papers is still blocked — papers are shared, multi-student data, not the teacher's alone
+     *  to take with them. */
     @DeleteMapping("/users/{id}")
     @PreAuthorize("hasRole('TEACHER')")
+    @Transactional
     public void deleteUser(@PathVariable Long id, @AuthenticationPrincipal AuthUser me) {
         User target = users.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         if (target.getId().equals(me.id())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You can't delete your own account");
         }
-        if (target.getRole() == Role.STUDENT && attempts.existsByStudent(target)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "This student has exam attempts on record, so their account can't be deleted (their results would be lost).");
+        if (target.getRole() == Role.STUDENT) {
+            List<Attempt> studentAttempts = attempts.findByStudent(target);
+            answers.deleteByAttemptIn(studentAttempts);
+            attempts.deleteAll(studentAttempts);
         }
         if (target.getRole() == Role.TEACHER && papers.existsByCreatedBy(target)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,

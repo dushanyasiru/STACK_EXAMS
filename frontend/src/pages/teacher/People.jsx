@@ -100,7 +100,10 @@ export default function People() {
   }
 
   async function removeUser(u) {
-    if (!confirm(`Delete ${u.fullName} (${u.email})? This cannot be undone.`)) return;
+    const warning = u.role === 'STUDENT'
+      ? `Delete ${u.fullName} (${u.email})? This also permanently deletes all of their exam attempts and results. This cannot be undone.`
+      : `Delete ${u.fullName} (${u.email})? This cannot be undone.`;
+    if (!confirm(warning)) return;
     setError(''); setInfo('');
     try {
       await api.del(`/auth/users/${u.id}`);

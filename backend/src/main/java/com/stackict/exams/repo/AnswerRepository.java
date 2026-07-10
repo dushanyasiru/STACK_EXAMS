@@ -13,4 +13,5 @@ public interface AnswerRepository extends JpaRepository<Answer, Long> {
     Optional<Answer> findByAttemptAndQuestion(Attempt attempt, Question question);
     List<Answer> findByAttempt(Attempt attempt);
     List<Answer> findByAttemptIn(List<Attempt> attempts);
+    void deleteByAttemptIn(List<Attempt> attempts);
 }
