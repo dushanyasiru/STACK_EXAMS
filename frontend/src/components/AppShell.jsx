@@ -1,5 +1,7 @@
 import { useAuth } from '../auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { BackgroundDecor } from './BackgroundDecor';
+import { ThemeToggle } from '../theme/ThemeToggle';
 
 export function AppShell({ children }) {
   const { user, logout } = useAuth();
@@ -12,10 +14,12 @@ export function AppShell({ children }) {
 
   return (
     <div className="app-shell">
+      <BackgroundDecor role={user?.role} />
       <header className="app-header">
         <div className="app-header-title">Stack Exams</div>
         <div className="app-header-user">
           <span>{user?.fullName} <span className="role-badge">{user?.role}</span></span>
+          <ThemeToggle />
           <button className="link-button" onClick={handleLogout}>Log out</button>
         </div>
       </header>

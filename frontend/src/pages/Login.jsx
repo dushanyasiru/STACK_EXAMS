@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { BackgroundDecor } from '../components/BackgroundDecor';
+import { ThemeToggle } from '../theme/ThemeToggle';
 
 export default function Login() {
   const { login } = useAuth();
@@ -26,6 +28,8 @@ export default function Login() {
 
   return (
     <div className="auth-screen">
+      <BackgroundDecor />
+      <ThemeToggle className="auth-theme-toggle" />
       <form className="auth-card" onSubmit={handleSubmit}>
         <h1>Stack Exams</h1>
         <p className="auth-subtitle">Online Examination System — Stack ICT Academy</p>
