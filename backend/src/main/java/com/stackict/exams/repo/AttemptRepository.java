@@ -15,4 +15,5 @@ public interface AttemptRepository extends JpaRepository<com.stackict.exams.mode
             User student, List<AttemptStatus> statuses);
     List<com.stackict.exams.model.Attempt> findByPaperAndStatusIn(ExamPaper paper, List<AttemptStatus> statuses);
     boolean existsByPaper(ExamPaper paper);
+    boolean existsByStudent(User student);
 }

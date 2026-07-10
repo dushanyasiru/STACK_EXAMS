@@ -6,8 +6,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,6 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.stackict.exams.model.Role;
 import com.stackict.exams.model.User;
+import com.stackict.exams.repo.AttemptRepository;
+import com.stackict.exams.repo.ExamPaperRepository;
 import com.stackict.exams.repo.UserRepository;
 import com.stackict.exams.security.AuthUser;
 import com.stackict.exams.security.JwtService;
@@ -22,6 +27,8 @@ import com.stackict.exams.web.dto.CreateStudentRequest;
 import com.stackict.exams.web.dto.CreateTeacherRequest;
 import com.stackict.exams.web.dto.LoginRequest;
 import com.stackict.exams.web.dto.LoginResponse;
+import com.stackict.exams.web.dto.UpdateStudentRequest;
+import com.stackict.exams.web.dto.UpdateTeacherRequest;
 import com.stackict.exams.web.dto.UserDto;
 
 import jakarta.validation.Valid;
@@ -33,11 +40,16 @@ public class AuthController {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final ExamPaperRepository papers;
+    private final AttemptRepository attempts;
 
-    public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt) {
+    public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt,
+                           ExamPaperRepository papers, AttemptRepository attempts) {
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
+        this.papers = papers;
+        this.attempts = attempts;
     }
 
     /** Exchange email + password for a token. Fully separate login from the LMS. */
@@ -102,6 +114,74 @@ public class AuthController {
         teacher.setGrade(null);
         users.save(teacher);
         return toDto(teacher);
+    }
+
+    /** Teacher edits a student's details. Password is only changed if a new one is provided. */
+    @PutMapping("/students/{id}")
+    @PreAuthorize("hasRole('TEACHER')")
+    public UserDto updateStudent(@PathVariable Long id, @Valid @RequestBody UpdateStudentRequest req) {
+        User student = users.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found"));
+        if (student.getRole() != Role.STUDENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a student account");
+        }
+        applyEmail(student, req.email());
+        student.setFullName(req.fullName().trim());
+        student.setGrade(req.grade());
+        if (req.password() != null && !req.password().isBlank()) {
+            student.setPasswordHash(encoder.encode(req.password()));
+        }
+        users.save(student);
+        return toDto(student);
+    }
+
+    /** Teacher edits another teacher's details. Password is only changed if a new one is provided. */
+    @PutMapping("/teachers/{id}")
+    @PreAuthorize("hasRole('TEACHER')")
+    public UserDto updateTeacher(@PathVariable Long id, @Valid @RequestBody UpdateTeacherRequest req) {
+        User teacher = users.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Teacher not found"));
+        if (teacher.getRole() != Role.TEACHER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a teacher account");
+        }
+        applyEmail(teacher, req.email());
+        teacher.setFullName(req.fullName().trim());
+        if (req.password() != null && !req.password().isBlank()) {
+            teacher.setPasswordHash(encoder.encode(req.password()));
+        }
+        users.save(teacher);
+        return toDto(teacher);
+    }
+
+    /** Teacher removes a student or teacher account. Blocked when the account has records that
+     *  deleting it would orphan (a student's exam attempts, or a teacher's exam papers), so results
+     *  and papers are never silently lost. */
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasRole('TEACHER')")
+    public void deleteUser(@PathVariable Long id, @AuthenticationPrincipal AuthUser me) {
+        User target = users.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (target.getId().equals(me.id())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You can't delete your own account");
+        }
+        if (target.getRole() == Role.STUDENT && attempts.existsByStudent(target)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This student has exam attempts on record, so their account can't be deleted (their results would be lost).");
+        }
+        if (target.getRole() == Role.TEACHER && papers.existsByCreatedBy(target)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This teacher has created exam papers, so their account can't be deleted. Delete their papers first.");
+        }
+        users.delete(target);
+    }
+
+    /** Shared by update endpoints: normalizes the email and rejects it if another account already has it. */
+    private void applyEmail(User user, String rawEmail) {
+        String email = rawEmail.trim().toLowerCase();
+        if (!email.equals(user.getEmail()) && users.existsByEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A user with that email already exists");
+        }
+        user.setEmail(email);
     }
 
     private static UserDto toDto(User u) {
