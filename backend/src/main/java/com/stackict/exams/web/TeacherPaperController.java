@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.stackict.exams.model.Attempt;
 import com.stackict.exams.model.ExamPaper;
 import com.stackict.exams.model.PaperStatus;
 import com.stackict.exams.model.User;
+import com.stackict.exams.repo.AnswerRepository;
 import com.stackict.exams.repo.AttemptRepository;
 import com.stackict.exams.repo.ExamPaperRepository;
 import com.stackict.exams.repo.QuestionRepository;
@@ -40,13 +42,15 @@ public class TeacherPaperController {
     private final QuestionRepository questions;
     private final UserRepository users;
     private final AttemptRepository attempts;
+    private final AnswerRepository answers;
 
     public TeacherPaperController(ExamPaperRepository papers, QuestionRepository questions, UserRepository users,
-                                   AttemptRepository attempts) {
+                                   AttemptRepository attempts, AnswerRepository answers) {
         this.papers = papers;
         this.questions = questions;
         this.users = users;
         this.attempts = attempts;
+        this.answers = answers;
     }
 
     @GetMapping
@@ -80,14 +84,16 @@ public class TeacherPaperController {
         return toDto(paper);
     }
 
+    /** Deleting a paper also deletes any attempts/answers students have recorded against it —
+     *  their results go with the paper. Answers reference both attempt and question, so they
+     *  must be cleared before either of those. */
     @DeleteMapping("/{id}")
     @Transactional
     public void delete(@PathVariable Long id, @AuthenticationPrincipal AuthUser me) {
         ExamPaper paper = loadOwned(id, me);
-        if (attempts.existsByPaper(paper)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Students have already attempted this paper, so it can't be deleted (their results would be lost). Unpublish it instead to stop new attempts.");
-        }
+        List<Attempt> paperAttempts = attempts.findByPaper(paper);
+        answers.deleteByAttemptIn(paperAttempts);
+        attempts.deleteAll(paperAttempts);
         questions.deleteByPaper(paper);
         papers.delete(paper);
     }

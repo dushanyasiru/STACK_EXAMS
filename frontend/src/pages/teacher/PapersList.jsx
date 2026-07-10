@@ -27,7 +27,7 @@ export default function PapersList() {
   }
 
   async function remove(paper) {
-    if (!confirm(`Delete "${paper.title}"? This cannot be undone.`)) return;
+    if (!confirm(`Delete "${paper.title}"? This also permanently deletes any student attempts and results recorded against it. This cannot be undone.`)) return;
     setError('');
     try {
       await api.del(`/teacher/papers/${paper.id}`);
