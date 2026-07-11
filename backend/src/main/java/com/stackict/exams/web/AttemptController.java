@@ -69,17 +69,36 @@ public class AttemptController {
         if (paper.getStatus() != PaperStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This paper is not available to you");
         }
-        if (attempts.findByPaperAndStudent(paper, student).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You already have an attempt for this paper");
-        }
-
         Instant now = Instant.now();
-        Attempt attempt = new Attempt();
-        attempt.setPaper(paper);
-        attempt.setStudent(student);
+        Attempt attempt = attempts.findByPaperAndStudent(paper, student).orElseGet(() -> {
+            Attempt a = new Attempt();
+            a.setPaper(paper);
+            a.setStudent(student);
+            return a;
+        });
+        boolean isExisting = attempt.getId() != null;
+        if (isExisting && attempt.getStatus() == AttemptStatus.IN_PROGRESS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You already have an attempt in progress for this paper");
+        }
+        // Restarting an already-finished attempt reuses this same row rather than creating a
+        // second one (the (paper_id, student_id) column pair is still unique in the database) -
+        // so the student's previous score/answers on this paper are wiped, not kept as history.
+        if (isExisting) {
+            answers.deleteByAttemptIn(List.of(attempt));
+        }
         attempt.setStartedAt(now);
         attempt.setDeadlineAt(now.plus(paper.getDurationMinutes(), ChronoUnit.MINUTES));
         attempt.setStatus(AttemptStatus.IN_PROGRESS);
+        attempt.setSubmittedAt(null);
+        attempt.setCorrectCount(null);
+        attempt.setWrongCount(null);
+        attempt.setSkippedCount(null);
+        attempt.setTotalMarks(null);
+        attempt.setMaxMarks(null);
+        attempt.setPercentage(null);
+        attempt.setGrade(null);
+        attempt.setPassed(null);
+        attempt.setTimeTakenSeconds(null);
         attempts.save(attempt);
 
         return toDetail(attempt);

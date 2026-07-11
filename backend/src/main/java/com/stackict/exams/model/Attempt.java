@@ -15,7 +15,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-/** One student's timed attempt at one paper. One attempt per (paper, student) for now. */
+/** One student's attempt at one paper. Still one row per (paper, student): a "restart" on an
+ *  already-finished attempt resets this same row in place (see AttemptController.start())
+ *  rather than creating a second row, so no previous-attempt history is kept. */
 @Entity
 @Table(name = "attempt", uniqueConstraints = @UniqueConstraint(columnNames = {"paper_id", "student_id"}))
 public class Attempt {

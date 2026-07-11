@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.stackict.exams.model.Attempt;
+import com.stackict.exams.model.AttemptStatus;
 import com.stackict.exams.model.ExamPaper;
 import com.stackict.exams.model.PaperStatus;
 import com.stackict.exams.model.User;
@@ -58,10 +59,13 @@ public class StudentPaperController {
         return published.stream().map(p -> {
             Attempt existing = attemptByPaperId.get(p.getId());
             int questionCount = questionCounts.getOrDefault(p.getId(), 0L).intValue();
+            // Any finished attempt (pass or fail) can be restarted - see AttemptController.start().
+            boolean canRetake = existing != null && existing.getStatus() != AttemptStatus.IN_PROGRESS;
             return new StudentPaperDto(p.getId(), p.getTitle(), p.getDescription(), p.getGrade(), p.getSubject(),
                     p.getUnit(), p.getDurationMinutes(), questionCount, p.getPassingMarkPercent(),
                     existing != null ? existing.getStatus().name() : null,
-                    existing != null ? existing.getId() : null);
+                    existing != null ? existing.getId() : null,
+                    canRetake);
         }).toList();
     }
 }

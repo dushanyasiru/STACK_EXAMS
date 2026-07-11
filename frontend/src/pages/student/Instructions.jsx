@@ -13,12 +13,14 @@ export default function Instructions() {
     api.get('/student/papers').then((papers) => {
       const p = papers.find((x) => String(x.id) === paperId);
       if (!p) { setError('Paper not found'); return; }
-      if (p.myAttemptStatus) {
-        // Already started/finished - skip instructions.
-        if (p.myAttemptStatus === 'IN_PROGRESS') navigate(`/student/attempts/${p.myAttemptId}`, { replace: true });
-        else navigate(`/student/attempts/${p.myAttemptId}/result`, { replace: true });
+      if (p.myAttemptStatus === 'IN_PROGRESS') {
+        // Already in progress - resume it instead of showing instructions again.
+        navigate(`/student/attempts/${p.myAttemptId}`, { replace: true });
         return;
       }
+      // No attempt yet, or a finished attempt (any finished attempt can be restarted): show
+      // instructions so they can begin. The PapersList "Restart" button already confirmed with
+      // the student that this erases their current result before sending them here.
       setPaper(p);
     }).catch((e) => setError(e.message));
   }, [paperId, navigate]);
@@ -49,13 +51,22 @@ export default function Instructions() {
         <div><span className="stat-value">{paper.passingMarkPercent}%</span><span className="stat-label">Passing Mark</span></div>
       </div>
 
+      {paper.myCanRetake && (
+        <div className="auth-info">
+          You've already completed this paper. Starting again replaces your current result with
+          this new attempt.
+        </div>
+      )}
+
       <div className="warning-box">
         Once you begin, the timer starts immediately and <strong>cannot be paused</strong>.
         If you close or reload the page, your progress is saved automatically and the timer keeps running.
         When time reaches zero, the exam is submitted automatically with whatever answers you've given.
       </div>
 
-      <button onClick={begin} disabled={starting}>{starting ? 'Starting…' : 'Begin Exam'}</button>
+      <button onClick={begin} disabled={starting}>
+        {starting ? 'Starting…' : paper.myCanRetake ? 'Restart Exam' : 'Begin Exam'}
+      </button>
     </div>
   );
 }

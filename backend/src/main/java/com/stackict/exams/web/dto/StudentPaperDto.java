@@ -11,5 +11,6 @@ public record StudentPaperDto(
         Integer numQuestions,
         Integer passingMarkPercent,
         String myAttemptStatus,
-        Long myAttemptId) {
+        Long myAttemptId,
+        boolean myCanRetake) {
 }

@@ -27,6 +27,11 @@ export default function PapersList() {
     }
   }
 
+  function restart(p) {
+    if (!confirm(`Restart "${p.title}"? This erases your current result for it.`)) return;
+    navigate(`/student/papers/${p.id}/instructions`);
+  }
+
   return (
     <div>
       <h2>Available Papers</h2>
@@ -48,6 +53,9 @@ export default function PapersList() {
               <button onClick={() => act(p)}>
                 {p.myAttemptStatus ? STATUS_LABEL[p.myAttemptStatus] : 'Start Exam'}
               </button>
+              {p.myCanRetake && (
+                <button className="secondary" onClick={() => restart(p)}>Restart Exam</button>
+              )}
             </div>
           ))}
         </div>
