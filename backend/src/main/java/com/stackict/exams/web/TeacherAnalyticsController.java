@@ -20,6 +20,7 @@ import com.stackict.exams.model.Attempt;
 import com.stackict.exams.model.AttemptStatus;
 import com.stackict.exams.model.ExamPaper;
 import com.stackict.exams.model.Question;
+import com.stackict.exams.model.Role;
 import com.stackict.exams.model.User;
 import com.stackict.exams.repo.AnswerRepository;
 import com.stackict.exams.repo.AttemptRepository;
@@ -27,6 +28,8 @@ import com.stackict.exams.repo.ExamPaperRepository;
 import com.stackict.exams.repo.QuestionRepository;
 import com.stackict.exams.repo.UserRepository;
 import com.stackict.exams.security.AuthUser;
+import com.stackict.exams.web.dto.StudentAnalysisDto;
+import com.stackict.exams.web.dto.StudentAnalysisDto.PaperResultDto;
 import com.stackict.exams.web.dto.TeacherOverviewDto;
 import com.stackict.exams.web.dto.TeacherOverviewDto.PaperPerformanceDto;
 import com.stackict.exams.web.dto.TeacherPaperAnalyticsDto;
@@ -113,6 +116,33 @@ public class TeacherAnalyticsController {
         long publishedCount = myPapers.stream().filter(p -> p.getStatus().name().equals("PUBLISHED")).count();
 
         return new TeacherOverviewDto(myPapers.size(), (int) publishedCount, totalAttempts, round1(overallAvg), performance);
+    }
+
+    /** All of one student's attempts, restricted to papers this teacher owns. Each entry is the
+     *  student's current result on that paper (see StudentAnalysisDto for why "attempts" here
+     *  means attempted-or-not rather than a retake count). */
+    @GetMapping("/students/{studentId}/analysis")
+    @Transactional(readOnly = true)
+    public StudentAnalysisDto studentAnalysis(@PathVariable Long studentId, @AuthenticationPrincipal AuthUser me) {
+        User student = users.findById(studentId)
+                .filter(u -> u.getRole() == Role.STUDENT)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found"));
+
+        List<PaperResultDto> paperResults = attempts.findByStudent(student).stream()
+                .filter(a -> a.getPaper().getCreatedBy().getId().equals(me.id()))
+                .sorted(Comparator.comparing(a -> a.getPaper().getTitle()))
+                .map(a -> new PaperResultDto(a.getPaper().getId(), a.getPaper().getTitle(), a.getPaper().getSubject(),
+                        a.getPaper().getUnit(), a.getStatus().name(), a.getTotalMarks(), a.getMaxMarks(),
+                        a.getPercentage(), a.getGrade(), a.getPassed(), a.getSubmittedAt()))
+                .toList();
+
+        double avg = paperResults.stream().filter(p -> p.percentage() != null)
+                .mapToDouble(PaperResultDto::percentage).average().orElse(0);
+        double max = paperResults.stream().filter(p -> p.percentage() != null)
+                .mapToDouble(PaperResultDto::percentage).max().orElse(0);
+
+        return new StudentAnalysisDto(student.getId(), student.getFullName(), student.getEmail(), student.getGrade(),
+                paperResults.size(), round1(avg), round1(max), paperResults);
     }
 
     private ExamPaper loadOwnedPaper(Long id, AuthUser me) {
