@@ -285,7 +285,7 @@ label {
   color: white;
   margin-left: 6px;
 }
-.app-main { flex: 1; padding: 24px; max-width: 1100px; width: 100%; margin: 0 auto; }
+.app-main { flex: 1; padding: 24px max(24px, 2.5vw); max-width: none; width: 100%; margin: 0 auto; }
 
 /* ---- Shared page bits ---- */
 .text-muted { color: var(--text-muted); font-size: 14px; }
