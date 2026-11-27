@@ -46,9 +46,12 @@ public class AuthController {
     private final ExamPaperRepository papers;
     private final AttemptRepository attempts;
     private final AnswerRepository answers;
+    private final com.stackict.exams.security.LmsSsoService sso;
 
     public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt,
-                           ExamPaperRepository papers, AttemptRepository attempts, AnswerRepository answers) {
+                           ExamPaperRepository papers, AttemptRepository attempts, AnswerRepository answers,
+                           com.stackict.exams.security.LmsSsoService sso) {
+        this.sso = sso;
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -66,6 +69,33 @@ public class AuthController {
         if (!encoder.matches(req.password(), user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
+        return new LoginResponse(jwt.generate(user), toDto(user));
+    }
+
+    /**
+     * Single sign-on from the LMS "Exams" button. The LMS vouches for the student with a signed,
+     * 60-second, one-use pass; we sign them in, creating the student account on first visit.
+     * Teacher accounts can never be reached this way.
+     */
+    @PostMapping("/sso")
+    @Transactional
+    public LoginResponse sso(@Valid @RequestBody com.stackict.exams.web.dto.SsoRequest req) {
+        var id = sso.verify(req.token());
+        User user = users.findByEmail(id.email()).orElse(null);
+        if (user != null && user.getRole() != Role.STUDENT) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Teacher accounts sign in with their password");
+        }
+        if (user == null) {
+            user = new User();
+            user.setEmail(id.email());
+            user.setRole(Role.STUDENT);
+            // No usable password: this student enters through the LMS button (a teacher can set one on the People page).
+            user.setPasswordHash(encoder.encode(java.util.UUID.randomUUID().toString()));
+        }
+        if (id.name() != null && !id.name().isBlank()) user.setFullName(id.name().trim());
+        else if (user.getFullName() == null) user.setFullName(id.email());
+        if (id.grade() != null) user.setGrade(id.grade());
+        users.save(user);
         return new LoginResponse(jwt.generate(user), toDto(user));
     }
 

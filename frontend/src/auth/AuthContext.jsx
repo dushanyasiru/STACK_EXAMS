@@ -25,13 +25,20 @@ export function AuthProvider({ children }) {
     return user;
   }
 
+  async function ssoLogin(pass) {
+    const { token, user } = await api.post('/auth/sso', { token: pass });
+    setToken(token);
+    setUser(user);
+    return user;
+  }
+
   function logout() {
     setToken(null);
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, ssoLogin, logout }}>
       {children}
     </AuthContext.Provider>
   );

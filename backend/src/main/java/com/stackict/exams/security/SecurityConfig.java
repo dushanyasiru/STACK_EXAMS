@@ -34,7 +34,7 @@ public class SecurityConfig {
                 // (registration is teacher-only, not public signup - see AuthController)
                 .requestMatchers("/", "/index.html", "/assets/**",
                                  "/favicon.ico", "/api/ping",
-                                 "/api/auth/login").permitAll()
+                                 "/api/auth/login", "/api/auth/sso").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
             // Return 401 (not 403) when a protected endpoint is hit without a valid token
