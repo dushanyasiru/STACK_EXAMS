@@ -192,7 +192,8 @@ public class AttemptController {
 
         List<AttemptQuestionDto> questionDtos = paperQuestions.stream().map(q -> {
             Answer a = byQuestionId.get(q.getId());
-            return new AttemptQuestionDto(q.getId(), q.getOrderIndex(), q.getQuestionText(), q.getOptionA(),
+            return new AttemptQuestionDto(q.getId(), q.getOrderIndex(), q.getQuestionText(),
+                    q.getQuestionImage(), q.getQuestionTable(), q.getOptionA(),
                     q.getOptionB(), q.getOptionC(), q.getOptionD(), q.getMarks(),
                     a != null && a.getSelectedOption() != null ? a.getSelectedOption().name() : null,
                     a != null && a.isFlagged());
@@ -214,6 +215,7 @@ public class AttemptController {
             Option selected = a != null ? a.getSelectedOption() : null;
             Boolean correct = selected == null ? null : selected == q.getCorrectOption();
             return new com.stackict.exams.web.dto.ResultQuestionDto(q.getOrderIndex(), q.getQuestionText(),
+                    q.getQuestionImage(), q.getQuestionTable(),
                     q.getOptionA(), q.getOptionB(), q.getOptionC(), q.getOptionD(), q.getCorrectOption().name(),
                     selected != null ? selected.name() : null, correct,
                     showExplanations ? q.getExplanation() : null, q.getMarks());

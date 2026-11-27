@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 import { StatTile } from '../../components/StatTile';
 
 const STATUS_LABEL = {
@@ -71,7 +72,7 @@ export default function StudentAnalysis() {
         </div>
       </section>
 
-      {loadingData && <p>Loading…</p>}
+      {loadingData && <Loading />}
 
       {data && !loadingData && (
         <>
@@ -90,7 +91,7 @@ export default function StudentAnalysis() {
             {data.papers.length === 0 ? (
               <p className="text-muted">This student hasn't attempted any of your papers yet.</p>
             ) : (
-              <table className="data-table">
+              <div className="table-wrap"><table className="data-table">
                 <thead>
                   <tr>
                     <th>Paper</th>
@@ -125,7 +126,7 @@ export default function StudentAnalysis() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </section>
         </>

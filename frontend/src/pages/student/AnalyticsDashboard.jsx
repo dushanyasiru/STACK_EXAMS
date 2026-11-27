@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 import { StatTile } from '../../components/StatTile';
 import { MagnitudeBarChart } from '../../charts/MagnitudeBarChart';
 import { TrendLineChart } from '../../charts/TrendLineChart';
@@ -15,7 +16,7 @@ export default function AnalyticsDashboard() {
   }, []);
 
   if (error) return <div className="auth-error">{error}</div>;
-  if (!data) return <p>Loading…</p>;
+  if (!data) return <Loading />;
 
   if (data.totalAttempts === 0) {
     return (

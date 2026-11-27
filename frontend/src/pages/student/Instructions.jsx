@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 
 export default function Instructions() {
   const { paperId } = useParams();
@@ -38,7 +39,7 @@ export default function Instructions() {
   }
 
   if (error) return <div className="auth-error">{error}</div>;
-  if (!paper) return <p>Loading…</p>;
+  if (!paper) return <Loading />;
 
   return (
     <div className="instructions-card">

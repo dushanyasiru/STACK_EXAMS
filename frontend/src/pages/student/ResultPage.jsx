@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
+import { QuestionBody } from '../../components/QuestionBody';
 
 function formatDuration(totalSeconds) {
   if (totalSeconds == null) return '—';
@@ -20,7 +22,7 @@ export default function ResultPage() {
   }, [attemptId]);
 
   if (error) return <div className="auth-error">{error}</div>;
-  if (!result) return <p>Loading…</p>;
+  if (!result) return <Loading />;
 
   return (
     <div>
@@ -46,7 +48,7 @@ export default function ResultPage() {
         {result.questions.map((q) => (
           <div key={q.orderIndex} className={`review-item ${q.correct === false ? 'review-wrong' : q.correct ? 'review-correct' : 'review-skipped'}`}>
             <div className="review-header">
-              <span>Q{q.orderIndex}. {q.questionText}</span>
+              <span className="qbody"><QuestionBody text={`Q${q.orderIndex}. ${q.questionText}`} image={q.questionImage} table={q.questionTable} /></span>
               <span className="review-status">
                 {q.correct === true ? '✓ Correct' : q.correct === false ? '✗ Wrong' : '— Skipped'}
               </span>

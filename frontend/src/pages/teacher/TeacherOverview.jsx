@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 import { StatTile } from '../../components/StatTile';
 import { MagnitudeBarChart } from '../../charts/MagnitudeBarChart';
 
@@ -14,7 +15,7 @@ export default function TeacherOverview() {
   }, []);
 
   if (error) return <div className="auth-error">{error}</div>;
-  if (!data) return <p>Loading…</p>;
+  if (!data) return <Loading />;
 
   const chartData = data.paperPerformance
     .filter((p) => p.attemptedCount > 0)
@@ -38,7 +39,7 @@ export default function TeacherOverview() {
 
       <section className="card">
         <h3>All Papers</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead><tr><th>Paper</th><th>Attempted</th><th>Average</th><th></th></tr></thead>
           <tbody>
             {data.paperPerformance.map((p) => (
@@ -50,7 +51,7 @@ export default function TeacherOverview() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   );

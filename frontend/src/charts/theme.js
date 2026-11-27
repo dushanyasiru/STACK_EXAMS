@@ -30,14 +30,19 @@ const DARK = {
   critical: '#d03b3b',
 };
 
+function isDarkNow() {
+  const t = document.documentElement.getAttribute('data-theme');
+  return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 export function useChartColors() {
-  const [dark, setDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const [dark, setDark] = useState(isDarkNow);
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e) => setDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+    // Follow the manual theme toggle (data-theme on <html>), not just the OS setting.
+    const obs = new MutationObserver(() => setDark(isDarkNow()));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
   }, []);
 
   return dark ? DARK : LIGHT;

@@ -19,14 +19,18 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.stackict.exams.model.Attempt;
 import com.stackict.exams.model.ExamPaper;
 import com.stackict.exams.model.Option;
 import com.stackict.exams.model.Question;
+import com.stackict.exams.repo.AnswerRepository;
+import com.stackict.exams.repo.AttemptRepository;
 import com.stackict.exams.repo.ExamPaperRepository;
 import com.stackict.exams.repo.QuestionRepository;
 import com.stackict.exams.security.AuthUser;
 import com.stackict.exams.service.AnswerKeyCsvParser;
 import com.stackict.exams.service.DocxQuestionParser;
+import com.stackict.exams.service.PdfQuestionParser;
 import com.stackict.exams.web.dto.AnswerKeyRowDto;
 import com.stackict.exams.web.dto.ImportQuestionRow;
 import com.stackict.exams.web.dto.ParsedQuestionDto;
@@ -44,14 +48,22 @@ public class TeacherQuestionController {
 
     private final ExamPaperRepository papers;
     private final QuestionRepository questions;
+    private final AttemptRepository attempts;
+    private final AnswerRepository answers;
     private final DocxQuestionParser docxParser;
+    private final PdfQuestionParser pdfParser;
     private final AnswerKeyCsvParser answerKeyParser;
 
     public TeacherQuestionController(ExamPaperRepository papers, QuestionRepository questions,
-                                      DocxQuestionParser docxParser, AnswerKeyCsvParser answerKeyParser) {
+                                      AttemptRepository attempts, AnswerRepository answers,
+                                      DocxQuestionParser docxParser, PdfQuestionParser pdfParser,
+                                      AnswerKeyCsvParser answerKeyParser) {
         this.papers = papers;
         this.questions = questions;
+        this.attempts = attempts;
+        this.answers = answers;
         this.docxParser = docxParser;
+        this.pdfParser = pdfParser;
         this.answerKeyParser = answerKeyParser;
     }
 
@@ -92,6 +104,10 @@ public class TeacherQuestionController {
     public void delete(@PathVariable Long paperId, @PathVariable Long questionId, @AuthenticationPrincipal AuthUser me) {
         ExamPaper paper = loadOwnedPaper(paperId, me);
         Question toDelete = loadOwnedQuestion(paper, questionId);
+        if (answers.existsByQuestion(toDelete)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Students have already answered this question, so it cannot be deleted. Delete the paper's attempts first or edit the question instead.");
+        }
         questions.delete(toDelete);
 
         List<Question> remaining = questions.findByPaperOrderByOrderIndexAsc(paper);
@@ -114,15 +130,28 @@ public class TeacherQuestionController {
         }
     }
 
+    /** Step 1 (PDF variant): upload the paper as a PDF; figures/tables are cropped to images. */
+    @PostMapping("/parse-pdf")
+    public List<ParsedQuestionDto> parsePdf(@PathVariable Long paperId, @RequestParam("file") MultipartFile file,
+                                             @AuthenticationPrincipal AuthUser me) throws IOException {
+        loadOwnedPaper(paperId, me);
+        try (var in = file.getInputStream()) {
+            return pdfParser.parse(in);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read that PDF file: " + e.getMessage());
+        }
+    }
+
     /** Step 2 of import: upload the answer-key CSV, get back correct options matched by question number. */
     @PostMapping("/parse-answer-key")
     public List<AnswerKeyRowDto> parseAnswerKey(@PathVariable Long paperId, @RequestParam("file") MultipartFile file,
                                                  @AuthenticationPrincipal AuthUser me) throws IOException {
         loadOwnedPaper(paperId, me);
+        boolean pdf = file.getOriginalFilename() != null && file.getOriginalFilename().toLowerCase().endsWith(".pdf");
         try (var in = file.getInputStream()) {
-            return answerKeyParser.parse(in);
+            return pdf ? pdfParser.parseAnswerKey(in) : answerKeyParser.parse(in);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read that answer-key CSV: " + e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read that answer key: " + e.getMessage());
         }
     }
 
@@ -130,6 +159,7 @@ public class TeacherQuestionController {
     @PostMapping("/import")
     @Transactional
     public List<QuestionDto> importQuestions(@PathVariable Long paperId, @Valid @RequestBody List<ImportQuestionRow> rows,
+                                              @RequestParam(name = "discardAttempts", defaultValue = "false") boolean discardAttempts,
                                               @AuthenticationPrincipal AuthUser me) {
         ExamPaper paper = loadOwnedPaper(paperId, me);
         if (rows.isEmpty()) {
@@ -139,6 +169,15 @@ public class TeacherQuestionController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A paper can have at most " + MAX_QUESTIONS + " questions");
         }
 
+        List<Attempt> paperAttempts = attempts.findByPaper(paper);
+        if (!paperAttempts.isEmpty()) {
+            if (!discardAttempts) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This paper already has " + paperAttempts.size()
+                        + " student attempt(s). Replacing its questions will permanently delete those attempts and results.");
+            }
+            answers.deleteByAttemptIn(paperAttempts);
+            attempts.deleteAll(paperAttempts);
+        }
         questions.deleteByPaper(paper);
 
         List<Question> saved = rows.stream().sorted((a, b) -> a.orderIndex().compareTo(b.orderIndex())).map(row -> {
@@ -146,6 +185,8 @@ public class TeacherQuestionController {
             q.setPaper(paper);
             q.setOrderIndex(row.orderIndex());
             q.setQuestionText(row.questionText());
+            q.setQuestionImage(blankToNull(row.questionImage()));
+            q.setQuestionTable(blankToNull(row.questionTable()));
             q.setOptionA(row.optionA());
             q.setOptionB(row.optionB());
             q.setOptionC(row.optionC());
@@ -162,6 +203,8 @@ public class TeacherQuestionController {
 
     private static void applyFields(Question q, SaveQuestionRequest req) {
         q.setQuestionText(req.questionText());
+        q.setQuestionImage(blankToNull(req.questionImage()));
+        q.setQuestionTable(blankToNull(req.questionTable()));
         q.setOptionA(req.optionA());
         q.setOptionB(req.optionB());
         q.setOptionC(req.optionC());
@@ -169,6 +212,10 @@ public class TeacherQuestionController {
         q.setCorrectOption(parseOption(req.correctOption()));
         q.setExplanation(req.explanation());
         q.setMarks(req.marks() != null ? req.marks() : 1);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 
     private static Option parseOption(String raw) {
@@ -198,7 +245,7 @@ public class TeacherQuestionController {
     }
 
     private QuestionDto toDto(Question q) {
-        return new QuestionDto(q.getId(), q.getOrderIndex(), q.getQuestionText(), q.getOptionA(), q.getOptionB(),
+        return new QuestionDto(q.getId(), q.getOrderIndex(), q.getQuestionText(), q.getQuestionImage(), q.getQuestionTable(), q.getOptionA(), q.getOptionB(),
                 q.getOptionC(), q.getOptionD(), q.getCorrectOption().name(), q.getExplanation(), q.getMarks());
     }
 }

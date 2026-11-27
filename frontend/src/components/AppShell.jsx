@@ -14,7 +14,7 @@ export function AppShell({ children }) {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${user?.role ? ` role-${user.role.toLowerCase()}` : ''}`}>
       <BackgroundDecor role={user?.role} />
       <header className="app-header">
         <div className="app-header-title">

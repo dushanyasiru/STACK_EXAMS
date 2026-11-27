@@ -5,6 +5,8 @@ public record AttemptQuestionDto(
         Long questionId,
         Integer orderIndex,
         String questionText,
+        String questionImage,
+        String questionTable,
         String optionA,
         String optionB,
         String optionC,

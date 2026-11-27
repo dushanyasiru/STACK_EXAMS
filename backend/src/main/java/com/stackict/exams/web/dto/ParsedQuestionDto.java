@@ -4,6 +4,8 @@ package com.stackict.exams.web.dto;
 public record ParsedQuestionDto(
         int orderIndex,
         String questionText,
+        String questionImage,
+        String questionTable,
         String optionA,
         String optionB,
         String optionC,

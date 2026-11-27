@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 
 const STATUS_LABEL = {
   IN_PROGRESS: 'Resume Exam',
@@ -37,7 +38,7 @@ export default function PapersList() {
       <h2>Available Papers</h2>
       {error && <div className="auth-error">{error}</div>}
       {!papers ? (
-        <p>Loading…</p>
+        <Loading />
       ) : papers.length === 0 ? (
         <p className="text-muted">No papers published for your grade yet.</p>
       ) : (

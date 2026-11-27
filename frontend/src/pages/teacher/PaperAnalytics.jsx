@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 import { StatTile } from '../../components/StatTile';
 import { MagnitudeBarChart } from '../../charts/MagnitudeBarChart';
 
@@ -17,7 +18,7 @@ export default function PaperAnalytics() {
   }, [id]);
 
   if (error) return <div className="auth-error">{error}</div>;
-  if (!paper || !data) return <p>Loading…</p>;
+  if (!paper || !data) return <Loading />;
 
   if (data.attemptedCount === 0) {
     return (
@@ -56,7 +57,7 @@ export default function PaperAnalytics() {
 
       <section className="card">
         <h3>All Questions — Difficulty Breakdown</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead><tr><th>#</th><th>Question</th><th>Correct</th><th>Answered</th></tr></thead>
           <tbody>
             {data.questionStats.map((q) => (
@@ -68,12 +69,12 @@ export default function PaperAnalytics() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       <section className="card">
         <h3>Student Ranking</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead><tr><th>#</th><th>Student</th><th>Score</th><th>Percentage</th><th>Submitted</th></tr></thead>
           <tbody>
             {data.ranking.map((r, i) => (
@@ -86,7 +87,7 @@ export default function PaperAnalytics() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   );

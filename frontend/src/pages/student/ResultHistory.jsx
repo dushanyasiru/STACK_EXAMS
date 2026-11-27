@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 
 export default function ResultHistory() {
   const [results, setResults] = useState(null);
@@ -16,11 +17,11 @@ export default function ResultHistory() {
       <h2>Result History</h2>
       {error && <div className="auth-error">{error}</div>}
       {!results ? (
-        <p>Loading…</p>
+        <Loading />
       ) : results.length === 0 ? (
         <p className="text-muted">No exams completed yet.</p>
       ) : (
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead>
             <tr><th>Paper</th><th>Score</th><th>Percentage</th><th>Grade</th><th>Date</th><th></th></tr>
           </thead>
@@ -36,7 +37,7 @@ export default function ResultHistory() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
+import { QuestionBody } from '../../components/QuestionBody';
+import { Modal } from '../../components/Modal';
 
 function storageKey(attemptId) {
   return `exams_attempt_${attemptId}`;
@@ -136,7 +139,7 @@ export default function ExamRunner() {
   const answeredCount = useMemo(() => Object.values(answers).filter((a) => a?.selectedOption).length, [answers]);
 
   if (error) return <div className="auth-error">{error}</div>;
-  if (!attempt) return <p>Loading…</p>;
+  if (!attempt) return <Loading />;
 
   const q = attempt.questions[index];
   const current = answers[q.questionId] || {};
@@ -181,7 +184,7 @@ export default function ExamRunner() {
 
       <div className="question-card">
         <div className="question-card-header">
-          <h3>{q.questionText}</h3>
+          <h3 className="qbody"><QuestionBody text={q.questionText} image={q.questionImage} table={q.questionTable} /></h3>
           <button className={`flag-button ${current.flagged ? 'flag-active' : ''}`} onClick={() => toggleFlag(q.questionId)}>
             {current.flagged ? '⚑ Flagged' : '⚐ Flag'}
           </button>
@@ -212,16 +215,10 @@ export default function ExamRunner() {
       </div>
 
       {showConfirm && (
-        <div className="modal-backdrop">
-          <div className="modal">
-            <h3>Submit exam?</h3>
-            <p>You've answered {answeredCount} of {total} questions. Once submitted, you cannot make further changes.</p>
-            <div className="form-actions">
-              <button className="secondary" onClick={() => setShowConfirm(false)}>Keep working</button>
-              <button onClick={doSubmit} disabled={submitting}>{submitting ? 'Submitting…' : 'Submit'}</button>
-            </div>
-          </div>
-        </div>
+        <Modal icon="📝" title="Submit exam?" confirmLabel="Submit" cancelLabel="Keep working"
+               busy={submitting} onConfirm={doSubmit} onCancel={() => setShowConfirm(false)}>
+          You've answered {answeredCount} of {total} questions. Once submitted, you cannot make further changes.
+        </Modal>
       )}
     </div>
   );

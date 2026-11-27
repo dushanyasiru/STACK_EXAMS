@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Min;
 public record ImportQuestionRow(
         @NotNull @Min(1) Integer orderIndex,
         @NotBlank String questionText,
+        String questionImage,
+        String questionTable,
         @NotBlank String optionA,
         @NotBlank String optionB,
         @NotBlank String optionC,

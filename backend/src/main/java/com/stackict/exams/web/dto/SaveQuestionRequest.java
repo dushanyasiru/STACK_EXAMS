@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotNull;
 
 public record SaveQuestionRequest(
         @NotBlank String questionText,
+        String questionImage,
+        String questionTable,
         @NotBlank String optionA,
         @NotBlank String optionB,
         @NotBlank String optionC,

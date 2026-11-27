@@ -24,8 +24,16 @@ public class Question {
     @JoinColumn(name = "paper_id", nullable = false)
     private ExamPaper paper;
 
-    @Column(nullable = false, length = 2000)
+    @Column(nullable = false, columnDefinition = "text")
     private String questionText;
+
+    /** Optional figure/screenshot shown with the question, stored as a data URL (data:image/png;base64,...). */
+    @Column(columnDefinition = "text")
+    private String questionImage;
+
+    /** Optional data table shown with the question: JSON array of rows, each an array of cell strings. */
+    @Column(columnDefinition = "text")
+    private String questionTable;
 
     @Column(nullable = false, length = 1000)
     private String optionA;
@@ -58,6 +66,12 @@ public class Question {
 
     public String getQuestionText() { return questionText; }
     public void setQuestionText(String questionText) { this.questionText = questionText; }
+
+    public String getQuestionImage() { return questionImage; }
+    public void setQuestionImage(String questionImage) { this.questionImage = questionImage; }
+
+    public String getQuestionTable() { return questionTable; }
+    public void setQuestionTable(String questionTable) { this.questionTable = questionTable; }
 
     public String getOptionA() { return optionA; }
     public void setOptionA(String optionA) { this.optionA = optionA; }

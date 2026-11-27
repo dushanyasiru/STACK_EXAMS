@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 
 export default function PapersList() {
   const [papers, setPapers] = useState(null);
   const [error, setError] = useState('');
+  const [toDelete, setToDelete] = useState(null);
   const navigate = useNavigate();
 
   function reload() {
@@ -27,10 +30,10 @@ export default function PapersList() {
   }
 
   async function remove(paper) {
-    if (!confirm(`Delete "${paper.title}"? This also permanently deletes any student attempts and results recorded against it. This cannot be undone.`)) return;
     setError('');
     try {
       await api.del(`/teacher/papers/${paper.id}`);
+      setToDelete(null);
       reload();
     } catch (e) {
       setError(e.message);
@@ -47,11 +50,11 @@ export default function PapersList() {
       {error && <div className="auth-error">{error}</div>}
 
       {!papers ? (
-        <p>Loading…</p>
+        <Loading />
       ) : papers.length === 0 ? (
         <p className="text-muted">No papers yet. Create your first one.</p>
       ) : (
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead>
             <tr>
               <th>Title</th>
@@ -79,12 +82,18 @@ export default function PapersList() {
                   <button className="link-button" onClick={() => togglePublish(p)}>
                     {p.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
                   </button>
-                  <button className="link-button danger" onClick={() => remove(p)}>Delete</button>
+                  <button className="link-button danger" onClick={() => setToDelete(p)}>Delete</button>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
+      )}
+      {toDelete && (
+        <Modal icon="🗑️" title="Delete paper?" confirmLabel="Delete" danger
+               onConfirm={() => remove(toDelete)} onCancel={() => setToDelete(null)}>
+          “{toDelete.title}” and all student attempts and results recorded against it will be permanently deleted. This cannot be undone.
+        </Modal>
       )}
     </div>
   );

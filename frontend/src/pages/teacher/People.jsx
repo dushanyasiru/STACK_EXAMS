@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { api } from '../../api/client';
+import { Loading } from '../../components/Loading';
 
 const EMPTY_STUDENT = { email: '', fullName: '', password: '', grade: 10 };
 const EMPTY_TEACHER = { email: '', fullName: '', password: '' };
@@ -181,8 +182,8 @@ export default function People() {
 
       <section className="card">
         <h3>Teachers ({teachers.length})</h3>
-        {!users ? <p>Loading…</p> : (
-          <table className="data-table">
+        {!users ? <Loading /> : (
+          <div className="table-wrap"><table className="data-table">
             <thead><tr><th>Name</th><th>Email</th><th></th></tr></thead>
             <tbody>
               {teachers.map((u) => (
@@ -198,16 +199,16 @@ export default function People() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
 
       <section className="card">
         <h3>Students ({students.length})</h3>
-        {!users ? <p>Loading…</p> : students.length === 0 ? (
+        {!users ? <Loading /> : students.length === 0 ? (
           <p className="text-muted">No students yet.</p>
         ) : (
-          <table className="data-table">
+          <div className="table-wrap"><table className="data-table">
             <thead><tr><th>Name</th><th>Email</th><th>Grade</th><th></th></tr></thead>
             <tbody>
               {students.map((u) => (
@@ -222,7 +223,7 @@ export default function People() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
     </div>

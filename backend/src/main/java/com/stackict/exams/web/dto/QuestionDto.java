@@ -4,6 +4,8 @@ public record QuestionDto(
         Long id,
         Integer orderIndex,
         String questionText,
+        String questionImage,
+        String questionTable,
         String optionA,
         String optionB,
         String optionC,
