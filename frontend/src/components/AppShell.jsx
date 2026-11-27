@@ -2,6 +2,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { BackgroundDecor } from './BackgroundDecor';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import { LogOut } from 'lucide-react';
 import stackIcon from '../assets/stack-icon.png';
 
 export function AppShell({ children }) {
@@ -24,7 +25,7 @@ export function AppShell({ children }) {
         <div className="app-header-user">
           <span>{user?.fullName} <span className="role-badge">{user?.role}</span></span>
           <ThemeToggle />
-          <button className="link-button" onClick={handleLogout}>Log out</button>
+          <button className="link-button logout-btn" onClick={handleLogout}><LogOut size={16} /> Log out</button>
         </div>
       </header>
       <main className="app-main">{children}</main>

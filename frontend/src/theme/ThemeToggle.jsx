@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 
 export function ThemeToggle({ className = '' }) {
@@ -11,7 +12,7 @@ export function ThemeToggle({ className = '' }) {
       title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
     >
-      {isDark ? '☀️' : '🌙'}
+      {isDark ? <Sun size={18} /> : <Moon size={18} />}
     </button>
   );
 }

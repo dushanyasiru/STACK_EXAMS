@@ -16,7 +16,11 @@ function RadarTooltip({ active, payload, colors }) {
 export function StrengthRadarChart({ data, height = 300 }) {
   const colors = useChartColors();
   if (!data || data.length < 3) {
-    return <p className="text-muted">Complete a few more papers across different units to see your strengths/weaknesses map.</p>;
+    return (
+      <div className="empty-hint">
+        <p>Complete papers from at least <b>3 different units</b> to unlock your strengths map.</p>
+      </div>
+    );
   }
 
   return (
@@ -26,7 +30,7 @@ export function StrengthRadarChart({ data, height = 300 }) {
         <PolarAngleAxis dataKey="label" tick={{ fill: colors.textSecondary, fontSize: 12 }} />
         <PolarRadiusAxis domain={[0, 100]} tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} />
         <Tooltip content={<RadarTooltip colors={colors} />} />
-        <Radar dataKey="value" stroke={colors.sequential} fill={colors.sequential} fillOpacity={0.2} strokeWidth={2} />
+        <Radar dataKey="value" stroke={colors.sequential} fill={colors.sequential} fillOpacity={0.28} strokeWidth={3} />
       </RadarChart>
     </ResponsiveContainer>
   );
