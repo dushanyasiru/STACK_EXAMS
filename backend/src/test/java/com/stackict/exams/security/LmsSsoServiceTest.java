@@ -43,13 +43,20 @@ class LmsSsoServiceTest {
         svc.verify(ok);
         assertEquals(401, assertThrows(ResponseStatusException.class, () -> svc.verify(ok)).getStatusCode().value()); // replay
         for (String bad : new String[] {
-                pass(SECRET, "stack-ict-lms", "stack-exams", -5_000, UUID.randomUUID().toString()),            // expired
+                pass(SECRET, "stack-ict-lms", "stack-exams", -120_000, UUID.randomUUID().toString()),            // expired
                 pass("another-secret-another-secret-another-secret", "stack-ict-lms", "stack-exams", 60_000, UUID.randomUUID().toString()),
                 pass(SECRET, "someone-else", "stack-exams", 60_000, UUID.randomUUID().toString()),
                 pass(SECRET, "stack-ict-lms", "other-app", 60_000, UUID.randomUUID().toString()),
                 "not-a-token" }) {
             assertEquals(401, assertThrows(ResponseStatusException.class, () -> svc.verify(bad)).getStatusCode().value());
         }
+    }
+
+    @Test
+    void ignoresWhitespaceAroundTheConfiguredSecretAndToleratesSmallClockDrift() {
+        var padded = new LmsSsoService("  " + SECRET + " ");
+        assertEquals("kasun@example.com",
+                padded.verify(pass(SECRET, "stack-ict-lms", "stack-exams", -10_000, UUID.randomUUID().toString())).email());
     }
 
     @Test
